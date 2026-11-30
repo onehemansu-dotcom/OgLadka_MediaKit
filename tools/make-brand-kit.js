@@ -24,7 +24,11 @@
 //   "reelDesc": "...",                  optional
 //   "items": [ {"key": "story", "qty": 2}, {"key": "adrights"},           only what they asked for
 //              {"title": "Amazon review", "note": "Product cost"}, {"title": "Other", "price": 4999} ],
-//   "notOffered": [ {"title": "DM automation"} ]
+//   "notOffered": [ {"title": "DM automation"} ],
+//   Rate card (lean version, a quote for one deal): "card": "rate" drops Audience favourites and the cost
+//   breakdown, "dealTitle" names the deal ("Castrol collaboration"), "totalNote" goes after the total
+//   ("plus product cost"), and "dealNotes" adds lines under the price. An item can be given free with
+//   "free": true and "was": 2999 (shows the old price struck through, then "Complimentary").
 // }
 const fs = require('fs');
 const path = require('path');
@@ -106,9 +110,10 @@ const items = (spec.items || []).map((it) => {
   if (it.key) {
     const a = ADDONS[it.key] || stop('unknown item key ' + it.key);
     const qty = it.qty > 1 ? it.qty : 1;
-    const price = it.price > 0 ? it.price : (a.flat ? a.flat * qty : r9(spec.reel * a.pct * qty));
+    const full = it.price > 0 ? it.price : (a.flat ? a.flat * qty : r9(spec.reel * a.pct * qty));
     const title = it.title || (qty > 1 ? qty + ' ' + (a.plural || a.title) : a.title);
-    return { title: title, desc: it.desc || a.desc || '', price: price };
+    if (it.free) return { title: title, desc: it.desc || a.desc || '', price: 0, was: it.was || full, note: it.note || 'Complimentary' };
+    return { title: title, desc: it.desc || a.desc || '', price: full };
   }
   if (!it.title) stop('every item needs a key or a title');
   return { title: it.title, desc: it.desc || '', price: it.price > 0 ? it.price : 0, note: it.note || '' };
@@ -125,8 +130,10 @@ const partnerships = (spec.partnerships || cat.partnerships).map((k) => {
   const p = PARTNERSHIPS[k] || stop('unknown partnership ' + k);
   return Object.assign({}, p, { views: (spec.previewViews && spec.previewViews[k]) || partnerViews[k] || 0 });
 });
-const originals = (spec.originals || cat.originals).map((k) => (typeof k === 'object' ? fromAudit(k) : (ORIGINALS[k] || stop('unknown original ' + k))));
-if (originals.length !== 3) stop('pick exactly 3 originals');
+const rateCard = spec.card === 'rate';
+const originals = (spec.originals || (rateCard ? [] : cat.originals)).map((k) => (typeof k === 'object' ? fromAudit(k) : (ORIGINALS[k] || stop('unknown original ' + k))));
+if (!rateCard && originals.length !== 3) stop('pick exactly 3 originals');
+if (rateCard && originals.length && originals.length !== 3) stop('a rate card takes 0 or 3 originals');
 if (partnerships.length > 3) stop('3 partnerships at most');
 const work = partnerships.concat(originals);
 
@@ -148,6 +155,10 @@ const payload = {
   reel: { title: 'Integrated Reel', desc: spec.reelDesc || 'Collab post on Instagram, up to 60 seconds.', price: spec.reel },
   items: items,
   notOffered: spec.notOffered || [],
+  card: rateCard ? 'rate' : 'kit',
+  dealTitle: spec.dealTitle || '',
+  totalNote: spec.totalNote || '',
+  dealNotes: spec.dealNotes || [],
   bench: BENCH[spec.category],
   contact: JSON.parse(fs.readFileSync(path.join(__dirname, 'contact.json'), 'utf8')),
   numbers: numbers
@@ -165,23 +176,25 @@ function textCopy(p) {
   const views = (w) => w.views || (w.label && n.mostLoved && n.mostLoved[w.label]) || 0;
   const vid = (w) => w.title + (views(w) ? ', ' + sk(views(w)) + ' views' : '');
   const priced = p.items.filter((it) => it.price > 0);
+  const line = (it) => it.title + ' ' + (it.price > 0 ? inr(it.price) : (it.was ? (it.note || 'Complimentary') + ' (was ' + inr(it.was) + ')' : (it.note || 'Included')));
   const total = p.reel.price + priced.reduce((s, it) => s + it.price, 0);
   const out = [
     'Profile header: ogladkaa (verified), ' + p.contact.name + '. ' + sk(n.views30) + ' views in 30 days, ' + n.nonFollowerPct.toFixed(1) + '% non-follower views, ' + (eng * 100).toFixed(1) + '% engagement (numbers as of ' + n.date + ').',
     'Bio: The person behind OG Ladka, Bengaluru. ' + p.pitch,
     p.partnerships.length ? 'Made for similar brands recently: ' + p.partnerships.map(vid).join('; ') + '.' : '',
-    'Audience favourites: ' + p.originals.map(vid).join('; ') + '.',
-    'This collaboration: ' + p.reel.title + ' ' + inr(p.reel.price) + ' (' + p.reel.desc.replace(/\.$/, '') + ').' +
-      (p.items.length ? ' Add-ons: ' + p.items.map((it) => it.title + ' ' + (it.price > 0 ? inr(it.price) : (it.note || 'Included'))).join('; ') + '.' : '') +
+    p.originals.length ? 'Audience favourites: ' + p.originals.map(vid).join('; ') + '.' : '',
+    (p.dealTitle || 'This collaboration') + ': ' + p.reel.title + ' ' + inr(p.reel.price) + ' (' + p.reel.desc.replace(/\.$/, '') + ').' +
+      (p.items.length ? ' Add-ons: ' + p.items.map(line).join('; ') + '.' : '') +
       (p.notOffered.length ? ' Not offered: ' + p.notOffered.map((it) => it.title).join('; ') + '.' : '') +
-      (priced.length ? ' Total ' + inr(total) + '.' : ''),
+      (priced.length ? ' Total ' + inr(total) + (p.totalNote ? ' ' + p.totalNote : '') + '.' : ''),
     'Prices cover only what was asked for in your message or email. Anything added later is quoted separately.',
-    'Cost breakdown: ' + medianText + ' views on a typical Reel, ₹' + (p.reel.price / median).toFixed(2) + ' cost per view, ₹' + (p.reel.price / (median * eng)).toFixed(2) + ' cost per like, comment or share, ₹' + Math.round(p.reel.price / median * 1000) + ' cost per 1,000 views.',
+    ...(p.dealNotes || []),
+    p.card === 'rate' ? '' : 'Cost breakdown: ' + medianText + ' views on a typical Reel, ₹' + (p.reel.price / median).toFixed(2) + ' cost per view, ₹' + (p.reel.price / (median * eng)).toFixed(2) + ' cost per like, comment or share, ₹' + Math.round(p.reel.price / median * 1000) + ' cost per 1,000 views.',
     'Contact details: phone and email.',
-    'Footer: This custom media kit was made for ' + p.forName + '. Prices and numbers can change for other brands, depending on the latest performance and the deliverables. Instagram and YouTube links.',
+    'Footer: This ' + (p.card === 'rate' ? 'rate card' : 'custom media kit') + ' was made for ' + p.forName.replace(/\.$/, '') + '. Prices and numbers can change for other brands, depending on the latest performance and the deliverables. Instagram and YouTube links.',
     'Open until ' + p.expires + '.'
   ].filter(Boolean);
-  return { text: out.join('\n'), total: total, addons: p.items.map((it) => it.title + ' ' + (it.price > 0 ? inr(it.price) : (it.note || 'Included'))).join('; ') };
+  return { text: out.join('\n'), total: total, addons: p.items.map(line).join('; ') };
 }
 
 function shell(opts) {
@@ -216,12 +229,12 @@ function shell(opts) {
 <meta name="robots" content="noindex, nofollow" />
 <meta name="kit-expires" content="${expires}" />
 <meta name="referrer" content="no-referrer" />
-<title>OG Ladka media kit</title>
+<title>${rateCard ? 'OG Ladka rate card' : 'OG Ladka media kit'}</title>
 <meta name="theme-color" content="#F4F4F4" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
 <meta name="color-scheme" content="light dark" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="OG Ladka media kit" />
+<meta property="og:title" content="${rateCard ? 'OG Ladka rate card' : 'OG Ladka media kit'}" />
 <meta property="og:description" content="Numbers, brand partnerships, originals and commercials." />
 <meta property="og:image" content="${SITE}og-image.jpg" />
 <meta property="og:image:width" content="1200" />

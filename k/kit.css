@@ -79,6 +79,9 @@ main.kit{max-width:560px;gap:56px;padding-top:max(10px,env(safe-area-inset-top,0
 .q-total{background:var(--tile);border-top:1px solid var(--line);padding-block:16px}
 .q-total .row-title{font-weight:600}
 .q-total .q-amt{font-size:20px;font-weight:600}
+.q-was{margin-right:8px;font-size:13px;font-weight:400;color:var(--sub);text-decoration:line-through}
+.q-plus{display:block;margin-top:2px;font-size:12px;font-weight:400;color:var(--sub);text-align:right}
+.deal-note + .deal-note{margin-top:6px}
 
 /* Contact details, like a business card */
 .c-rows{margin-top:16px;background:var(--surface);border-radius:22px;overflow:hidden}
