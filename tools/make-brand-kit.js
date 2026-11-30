@@ -26,7 +26,7 @@
 //              {"title": "Amazon review", "note": "Product cost"}, {"title": "Other", "price": 4999} ],
 //   "notOffered": [ {"title": "DM automation"} ],
 //   Rate card (lean version, a quote for one deal): "card": "rate" drops Audience favourites and the cost
-//   breakdown, "dealTitle" names the deal ("Castrol collaboration"), "totalNote" goes after the total
+//   breakdown (and the bio when "pitch" is left out), "dealTitle" names the deal ("Castrol collaboration"), "totalNote" goes after the total
 //   ("plus product cost"), and "dealNotes" adds lines under the price. An item can be given free with
 //   "free": true and "was": 2999 (shows the old price struck through, then "Complimentary").
 // }
@@ -99,7 +99,7 @@ const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').
 
 const spec = JSON.parse(fs.readFileSync(process.argv[2] || stop('give the spec file'), 'utf8'));
 const cat = DEFAULTS[spec.category] || stop('category must be care, insurance or auto');
-if (!spec.brand || !spec.forName || !spec.pitch) stop('brand, forName and pitch are needed');
+if (!spec.brand || !spec.forName || (!spec.pitch && spec.card !== 'rate')) stop('brand, forName and pitch are needed (a rate card can skip the pitch)');
 if (!(spec.reel >= 1000)) stop('reel price missing');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(spec.date || '')) stop('date like 2026-11-16 needed');
 
@@ -149,7 +149,7 @@ const payload = {
   forName: spec.forName,
   category: spec.category,
   date: spec.date,
-  pitch: spec.pitch,
+  pitch: spec.pitch || '',
   partnerships: partnerships,
   originals: originals,
   reel: { title: 'Integrated Reel', desc: spec.reelDesc || 'Collab post on Instagram, up to 60 seconds.', price: spec.reel },
@@ -180,7 +180,7 @@ function textCopy(p) {
   const total = p.reel.price + priced.reduce((s, it) => s + it.price, 0);
   const out = [
     'Profile header: ogladkaa (verified), ' + p.contact.name + '. ' + sk(n.views30) + ' views in 30 days, ' + n.nonFollowerPct.toFixed(1) + '% non-follower views, ' + (eng * 100).toFixed(1) + '% engagement (numbers as of ' + n.date + ').',
-    'Bio: The person behind OG Ladka, Bengaluru. ' + p.pitch,
+    p.pitch ? 'Bio: The person behind OG Ladka, Bengaluru. ' + p.pitch : '',
     p.partnerships.length ? 'Made for similar brands recently: ' + p.partnerships.map(vid).join('; ') + '.' : '',
     p.originals.length ? 'Audience favourites: ' + p.originals.map(vid).join('; ') + '.' : '',
     (p.dealTitle || 'This collaboration') + ': ' + p.reel.title + ' ' + inr(p.reel.price) + ' (' + p.reel.desc.replace(/\.$/, '') + ').' +

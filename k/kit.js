@@ -95,7 +95,7 @@
             '<div><b>' + n.nonFollowerPct.toFixed(1) + '%</b><span>non-followers</span></div>' +
             '<div><b class="good">' + (eng * 100).toFixed(1) + '%</b><span>engagement</span></div>' +
           '</div></div></div>' +
-        '<div class="ig-bio"><div class="ig-cat">The person behind OG Ladka, Bengaluru</div><p>' + esc(k.pitch) + '</p><div class="ig-asof">Numbers as of ' + esc(niceDate(n.date)) + '</div></div>' +
+        '<div class="ig-bio">' + (k.pitch ? '<div class="ig-cat">The person behind OG Ladka, Bengaluru</div><p>' + esc(k.pitch) + '</p>' : '') + '<div class="ig-asof">Numbers as of ' + esc(niceDate(n.date)) + '</div></div>' +
       '</section>' +
       (k.partnerships && k.partnerships.length ?
         '<section data-section="Made For Brands"><h2 class="h2-sm">Made for similar brands recently</h2>' + videos(k.partnerships, n, 'Brand video') + '</section>' : '') +
