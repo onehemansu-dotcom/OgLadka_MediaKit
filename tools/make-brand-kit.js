@@ -1,4 +1,4 @@
-// Builds one brand's own media kit page: about two phone screens with the numbers, the brand's
+// Builds one brand's own media kit page with the numbers, the brand's
 // relevant partnerships and originals, what the Reel works out to, and only what they asked for.
 // The page never says it was made for them. The repo is public, so the details are encrypted
 // inside the page; the key goes in the link after the #, and only someone with the link can read it.
@@ -14,9 +14,10 @@
 //   "forName": "Acme Lubes",            named in the footer line (the agency's name if the brand isn't named)
 //   "category": "care",                 care | insurance | auto (picks default videos and benchmarks)
 //   "date": "2026-11-16",
-//   "pitch": "Two lines, only about what they gain, fitted to their message. Never echo their own words.",
+//   "pitch": "...",                     optional bio under his name; left out, every kit uses the standard
+//                                       bio (DEFAULT_BIO below). A rate card without "pitch" has no bio.
 //   "partnerships": ["car101"],         optional, branded work that fits them ([] for none)
-//   "originals": ["matte", "iridium", "wrap"],   optional, exactly 3
+//   "originals": ["matte", "iridium", "wrap"],   optional, exactly 3 (shown only with "favourites": true)
 //      Either list can also hold videos from the Reels Audit in Notion as objects:
 //      {"title": "...", "href": "https://www.instagram.com/reel/<code>/", "img": "reel-<code>.webp", "views": 76620, "badge": "brand-car101.webp"}
 //      (img must already be in images/).
@@ -29,6 +30,15 @@
 //   breakdown (and the bio when "pitch" is left out), "dealTitle" names the deal ("Castrol collaboration"), "totalNote" goes after the total
 //   ("plus product cost"), and "dealNotes" adds lines under the price. An item can be given free with
 //   "free": true and "was": 2999 (shows the old price struck through, then "Complimentary").
+//
+//   Only what the brand asked for (since Sun, 6 Dec 2026):
+//   - YouTube insights and the Shorts row (Audience favourites) show when they asked for anything on
+//     YouTube (an item with key "shorts" or "YouTube" in its title or reelDesc), or with "youtube": true.
+//     The numbers come from numbers.json "youtube", updated from his YouTube Studio screenshots each time.
+//     With YouTube shown, the top stats count Instagram and YouTube together and an Instagram insights
+//     section (dashboard style) shows too; "igInsights": true shows it on an Instagram-only kit.
+//   - "costBreakdown": true adds the Cost breakdown, "favourites": true adds Instagram Audience favourites.
+//     Both are off unless the brand asked.
 // }
 const fs = require('fs');
 const path = require('path');
@@ -99,7 +109,10 @@ const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').
 
 const spec = JSON.parse(fs.readFileSync(process.argv[2] || stop('give the spec file'), 'utf8'));
 const cat = DEFAULTS[spec.category] || stop('category must be care, insurance or auto');
-if (!spec.brand || !spec.forName || (!spec.pitch && spec.card !== 'rate')) stop('brand, forName and pitch are needed (a rate card can skip the pitch)');
+// Standard bio under his name (Sun, 6 Dec 2026), built from his YouTube channel description.
+const DEFAULT_BIO = 'I share what I learn from riding and owning bikes in India, in simple Hinglish. I only talk about a product after using it myself.';
+if (!spec.brand || !spec.forName) stop('brand and forName are needed');
+if (spec.pitch === undefined && spec.card !== 'rate') spec.pitch = DEFAULT_BIO;
 if (!(spec.reel >= 1000)) stop('reel price missing');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(spec.date || '')) stop('date like 2026-11-16 needed');
 
@@ -162,6 +175,16 @@ const payload = {
   items: items,
   notOffered: spec.notOffered || [],
   card: rateCard ? 'rate' : 'kit',
+  // Only what the brand asked for: Audience favourites and Cost breakdown are off unless the spec
+  // turns them on ("favourites": true, "costBreakdown": true).
+  favourites: !!spec.favourites,
+  costBreakdown: !!spec.costBreakdown,
+  // Instagram insights section: shown automatically when YouTube is shown, or with "igInsights": true.
+  igInsights: !!spec.igInsights,
+  // YouTube numbers only when they asked for something on YouTube (a Shorts repost, a video...).
+  // "youtube": true or false in the spec decides it by hand.
+  youtube: spec.youtube !== undefined ? !!spec.youtube
+    : (spec.items || []).concat(spec.notOffered || []).some((it) => it.key === 'shorts' || /youtube/i.test(it.title || '')) || /youtube/i.test(spec.reelDesc || ''),
   dealTitle: spec.dealTitle || '',
   totalNote: spec.totalNote || '',
   dealNotes: spec.dealNotes || [],
@@ -188,14 +211,16 @@ function textCopy(p) {
     'Profile header: ogladkaa (verified), ' + p.contact.name + '. ' + sk(n.views30) + ' views in 30 days, ' + n.nonFollowerPct.toFixed(1) + '% non-follower views, ' + (eng * 100).toFixed(1) + '% engagement (numbers as of ' + n.date + ').',
     p.pitch ? 'Bio: The person behind OG Ladka, Bengaluru. ' + p.pitch : '',
     p.partnerships.length ? 'Made for similar brands recently: ' + p.partnerships.map(vid).join('; ') + '.' : '',
-    p.originals.length ? 'Audience favourites: ' + p.originals.map(vid).join('; ') + '.' : '',
+    p.favourites && p.originals.length ? 'Audience favourites: ' + p.originals.map(vid).join('; ') + '.' : '',
+    p.youtube && n.youtube ? 'YouTube insights (from YouTube Studio, ' + n.youtube.from + ' to ' + n.youtube.to + '): views ' + n.youtube.views + (n.youtube.viewsChange ? ' (up ' + n.youtube.viewsChange + ')' : '') + ', monthly audience ' + n.youtube.monthlyAudience + ', subscribers ' + n.youtube.subscribers + ' (+' + n.youtube.subscribersGained + '), Shorts stayed to watch ' + n.youtube.shortsStayedPct + '%.' : '',
+    p.youtube && n.youtube && (n.youtube.topShorts || []).length ? 'Audience favourites (top Shorts, last ' + (n.youtube.days || 28) + ' days): ' + n.youtube.topShorts.map((v) => v.title + ', ' + v.views + ' views').join('; ') + '.' : '',
     (p.dealTitle || 'This collaboration') + ': ' + p.reel.title + ' ' + inr(p.reel.price) + ' (' + p.reel.desc.replace(/\.$/, '') + ').' +
       (p.items.length ? ' Add-ons: ' + p.items.map(line).join('; ') + '.' : '') +
       (p.notOffered.length ? ' Not offered: ' + p.notOffered.map((it) => it.title).join('; ') + '.' : '') +
       (priced.length ? ' Total ' + inr(total) + (p.totalNote ? ' ' + p.totalNote : '') + '.' : ''),
     'Prices cover only what was asked for in your message or email. Anything added later is quoted separately.',
     ...(p.dealNotes || []),
-    p.card === 'rate' ? '' : 'Cost breakdown: ' + medianText + ' views on a typical Reel, ₹' + (p.reel.price / median).toFixed(2) + ' cost per view, ₹' + (p.reel.price / (median * eng)).toFixed(2) + ' cost per like, comment or share, ₹' + Math.round(p.reel.price / median * 1000) + ' cost per 1,000 views.',
+    p.card === 'rate' || !p.costBreakdown ? '' : 'Cost breakdown: ' + medianText + ' views on a typical Reel, ₹' + (p.reel.price / median).toFixed(2) + ' cost per view, ₹' + (p.reel.price / (median * eng)).toFixed(2) + ' cost per like, comment or share, ₹' + Math.round(p.reel.price / median * 1000) + ' cost per 1,000 views.',
     'Contact details: phone and email.',
     'Footer: This ' + (p.card === 'rate' ? 'rate card' : 'custom media kit') + ' was made for ' + p.forName.replace(/\.$/, '') + '. Prices and numbers can change for other brands, depending on the latest performance and the deliverables. Instagram and YouTube links.',
     'Open 30 days, closes on ' + p.expires + '.'
@@ -281,6 +306,8 @@ const previewDir = arg('--preview');
 if (previewDir) {
   fs.mkdirSync(path.join(previewDir, 'images'), { recursive: true });
   work.forEach((w) => [w.img, w.badge].filter(Boolean).forEach((f) => fs.copyFileSync(path.join(ROOT, 'images', f), path.join(previewDir, 'images', f))));
+  ['logo-instagram.png', 'logo-youtube.png'].forEach((f) => fs.copyFileSync(path.join(ROOT, 'images', f), path.join(previewDir, 'images', f)));
+  if (payload.youtube && numbers.youtube) (numbers.youtube.topShorts || []).forEach((v) => fs.copyFileSync(path.join(ROOT, 'images', v.img), path.join(previewDir, 'images', v.img)));
   const data = JSON.stringify(payload).replace(/</g, '\\u003c');
   fs.writeFileSync(path.join(previewDir, 'index.html'), shell({ preview: true, data: data }));
   console.log('Preview written to ' + path.join(previewDir, 'index.html') + ' (not encrypted, no tracking).');

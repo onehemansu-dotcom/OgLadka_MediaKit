@@ -20,5 +20,62 @@
     "triumph": 9048,
     "re": 63956
   },
-  "reelViewsAsOf": "2026-12-06"
+  "reelViewsAsOf": "2026-12-06",
+  "youtube": {
+    "from": "2026-11-08",
+    "to": "2026-12-05",
+    "days": 28,
+    "views": 430000,
+    "viewsChange": 130000,
+    "monthlyAudience": 190000,
+    "subscribers": 12108,
+    "subscribersGained": 734,
+    "watchHours": 3100,
+    "watchHoursChange": 456.9,
+    "shortsStayedPct": 75.6,
+    "engagedViews": 260000,
+    "likes": 10000,
+    "topShorts": [
+      {
+        "id": "KmTDws0AVRw",
+        "title": "Are You Warming Up Your Bike Wrong?",
+        "views": 225102,
+        "avgView": "0:44",
+        "length": "1:10",
+        "subsGained": 389,
+        "img": "yt-KmTDws0AVRw.webp"
+      },
+      {
+        "id": "301Urf1Gf_E",
+        "title": "What Your Bike Service Manual Doesn't Tell You",
+        "views": 50055,
+        "avgView": "0:30",
+        "length": "0:53",
+        "subsGained": 49,
+        "img": "yt-301Urf1Gf_E.webp"
+      },
+      {
+        "id": "p_ujUJx6Yns",
+        "title": "Ceramic Coating vs DIY Spray: Don't Waste ₹8,000",
+        "views": 22146,
+        "avgView": "0:41",
+        "length": "1:02",
+        "subsGained": 12,
+        "img": "yt-p_ujUJx6Yns.webp"
+      }
+    ]
+  },
+  "igAudience": {
+    "asOf": "2026-12-05",
+    "men": 95.8,
+    "women": 4.2,
+    "ages": {
+      "13-17": 3.6,
+      "18-24": 42.2,
+      "25-34": 44.0,
+      "35-44": 7.7,
+      "45-54": 1.8,
+      "55-64": 0.3
+    }
+  }
 }

@@ -51,6 +51,38 @@
     return m[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear();
   }
 
+  var PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  function reelsGrid(list, n, group) {
+    return '<div class="reels-grid">' + list.map(function (w) {
+      var views = w.views > 0 ? w.views : (w.label && n.mostLoved && n.mostLoved[w.label] > 0 ? n.mostLoved[w.label] : 0);
+      return '<a data-label="' + group + ': ' + esc(w.title) + '" data-category="' + group + '" class="reel-tile" href="' + esc(w.href) + '" target="_blank" rel="noopener">' +
+        '<img src="' + IMG + esc(w.img) + '" alt="' + esc(w.title) + '" />' +
+        (w.badge ? '<img class="reel-badge" src="' + IMG + esc(w.badge) + '" alt="" />' : '') +
+        (views ? '<span class="reel-views">' + PLAY_ICON + shortK(views) + '</span>' : '') + '</a>';
+    }).join('') + '</div>';
+  }
+  // YouTube Shorts shelf: tall cards, title and views over the picture, like the Shorts row on YouTube.
+  function shortsShelf(list) {
+    return '<div class="shorts">' + list.map(function (v) {
+      return '<a data-label="Short: ' + esc(v.title) + '" data-category="Short" class="short" href="https://www.youtube.com/shorts/' + esc(v.id) + '" target="_blank" rel="noopener">' +
+        '<img src="' + IMG + esc(v.img) + '" alt="' + esc(v.title) + '" />' +
+        '<span class="short-views">' + lakhViews(v.views) + '</span>' +
+        (watched(v) ? '<span class="short-progress" aria-hidden="true"><i style="width:' + watched(v) + '%"></i></span>' : '') + '</a>';
+    }).join('') + '</div>';
+  }
+  // Share of each Short watched on average (average view duration / length), drawn as the red bar
+  function watched(v) {
+    var sec = function (t) { var p = String(t || '').split(':'); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : 0; };
+    var a = sec(v.avgView), l = sec(v.length);
+    return a > 0 && l > 0 ? Math.min(100, Math.round(a / l * 100)) : 0;
+  }
+  function lakhViews(x) {
+    x = Number(x);
+    // Rounded down to one decimal, the way YouTube shows it (225,102 is 2.2L)
+    var t = function (v) { return (Math.floor(v * 10) / 10).toFixed(1); };
+    return (x >= 1e5 ? t(x / 1e5) + 'L' : x >= 1e3 ? t(x / 1e3) + 'K' : String(x)) + ' views';
+  }
+
   function videos(list, n, group) {
     return '<div class="vids">' + list.map(function (w) {
       var views = w.views > 0 ? w.views : (w.label && n.mostLoved && n.mostLoved[w.label] > 0 ? n.mostLoved[w.label] : 0);
@@ -61,11 +93,62 @@
     }).join('') + '</div>';
   }
 
+  var UP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M8 12V4.6M4.8 7.6 8 4.4l3.2 3.2" fill="none" stroke="var(--ground)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function ytRange(yt) {
+    var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var f = function (iso) { var d = new Date(iso + 'T12:00:00+05:30'); return d.getUTCDate() + ' ' + m[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+    return yt.from ? f(yt.from).replace(/ \d{4}$/, '') + ' to ' + f(yt.to) : 'last ' + (yt.days || 28) + ' days, as of ' + f(yt.to || yt.date);
+  }
+
   function render(k, n) {
     var medianText = shortK(n.median);
     var median = fromShort(medianText);
     var eng = Math.round(n.engagement * 10) / 1000;
     var price = k.reel.price;
+
+    // YouTube numbers show only when the brand asked for something on YouTube (k.youtube, set by
+    // tools/make-brand-kit.js). They come from his YouTube Studio media kit, saved in numbers.json.
+    var yt = k.youtube ? (n.youtube || (k.numbers && k.numbers.youtube)) : null;
+    if (yt && !(yt.views > 0)) yt = null;
+    function lakh(x) {
+      x = Number(x);
+      var t = function (v) { return (Math.floor(v * 10) / 10).toFixed(1); };
+      return x >= 1e7 ? t(x / 1e7) + 'Cr' : x >= 1e5 ? t(x / 1e5) + 'L' : x >= 1e3 ? t(x / 1e3) + 'K' : String(Math.round(x));
+    }
+    function up(t) { return '<span class="yt-up">' + UP_ICON + esc(t) + '</span>'; }
+
+    // Top stats: Instagram only, or Instagram and YouTube together when the kit shows YouTube.
+    // Non-followers and engagement are combined (weighted by views) once YouTube's figures are saved.
+    var head = { views: n.views30, nf: n.nonFollowerPct, eng: eng * 100 };
+    if (yt) {
+      var all = n.views30 + yt.views;
+      head.views = all;
+      if (yt.nonSubscriberPct > 0) head.nf = (n.views30 * n.nonFollowerPct + yt.views * yt.nonSubscriberPct) / all;
+      if (yt.engagementPct > 0) head.eng = (n.views30 * eng * 100 + yt.views * yt.engagementPct) / all;
+    }
+    // Instagram insights, laid out like Instagram's professional dashboard: shown when the kit
+    // covers more than one platform (the top stats are combined), or when the spec asks for it.
+    var showIg = !!(yt || k.igInsights);
+    var aud = n.igAudience;
+    var full = function (x) { return Math.round(x).toLocaleString('en-US'); };
+    var igBar = function (label, pct) {
+      return '<div class="igd-row"><span>' + label + '</span><b>' + Number(pct).toFixed(1) + '%</b></div><div class="igd-bar one"><i style="width:' + Number(pct) + '%"></i></div>';
+    };
+    var igSection = !showIg ? '' :
+      '<section data-section="Instagram">' +
+        '<div class="yt-head"><h2 class="h2-sm ins-title"><img class="ins-logo" src="' + IMG + 'logo-instagram.png" alt="" />Instagram insights</h2><span class="igd-chip">30 days</span></div>' +
+        '<div class="yt-grid">' +
+          '<div class="igd-card"><div class="igd-label">Views</div><div class="igd-num">' + full(n.views30) + '</div></div>' +
+          '<div class="igd-card"><div class="igd-label">Viewers</div><div class="igd-num">' + full(n.reached30) + '</div></div>' +
+          '<div class="igd-card"><div class="igd-label">Followers</div><div class="igd-num">' + full(n.followers) + '</div></div>' +
+          '<div class="igd-card yt-wide"><div class="igd-label">Views from</div>' +
+            '<div class="igd-bar"><i class="f" style="width:' + (100 - n.nonFollowerPct) + '%"></i><i class="nf" style="width:' + n.nonFollowerPct + '%"></i></div>' +
+            '<div class="igd-legend"><span><em class="dot f"></em>Followers ' + (100 - n.nonFollowerPct).toFixed(1) + '%</span><span><em class="dot nf"></em>Non-followers ' + n.nonFollowerPct.toFixed(1) + '%</span></div>' +
+            (aud ? '<div class="igd-aud"><div class="igd-label">Audience</div>' + igBar('Men', aud.men) + igBar('Age 18 to 24', aud.ages['18-24']) + igBar('Age 25 to 34', aud.ages['25-34']) + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+        '<p class="foot">From Instagram insights, as of ' + esc(niceDate(n.date)) + '</p>' +
+      '</section>';
 
     var total = price, priced = false;
     var rows = k.items.map(function (it) {
@@ -91,16 +174,36 @@
           '<a data-label="Social: YouTube" data-category="Social" aria-label="YouTube" href="https://www.youtube.com/@' + esc(k.contact.youtube) + '" target="_blank" rel="noopener">' + YT_ICON + '</a></div></div>' +
         '<div class="ig-top"><img class="ig-avatar" src="' + IMG + 'avatar.webp" alt="' + esc(k.contact.name) + '" />' +
           '<div class="ig-right"><div class="ig-name">' + esc(k.contact.name) + '</div><div class="ig-stats">' +
-            '<div><b>' + shortK(n.views30) + '</b><span>30-day views</span></div>' +
-            '<div><b>' + n.nonFollowerPct.toFixed(1) + '%</b><span>non-followers</span></div>' +
-            '<div><b class="good">' + (eng * 100).toFixed(1) + '%</b><span>engagement</span></div>' +
+            '<div><b>' + shortK(head.views) + '</b><span>' + (yt ? 'monthly views' : '30-day views') + '</span></div>' +
+            '<div><b>' + head.nf.toFixed(1) + '%</b><span>non-followers</span></div>' +
+            '<div><b class="good">' + head.eng.toFixed(1) + '%</b><span>engagement</span></div>' +
           '</div></div></div>' +
         '<div class="ig-bio">' + (k.pitch ? '<div class="ig-cat">The person behind OG Ladka, Bengaluru</div><p>' + esc(k.pitch) + '</p>' : '') + '<div class="ig-asof">Numbers as of ' + esc(niceDate(n.date)) + '</div></div>' +
       '</section>' +
+      igSection +
       (k.partnerships && k.partnerships.length ?
-        '<section data-section="Made For Brands"><h2 class="h2-sm">Made for similar brands recently</h2>' + videos(k.partnerships, n, 'Brand video') + '</section>' : '') +
-      (k.originals && k.originals.length ?
+        '<section data-section="Made For Brands"><h2 class="h2-sm">Made for similar brands recently</h2>' + reelsGrid(k.partnerships, n, 'Brand video') + '</section>' : '') +
+      (k.favourites && k.originals && k.originals.length ?
         '<section data-section="Audience Favourites"><h2 class="h2-sm">Audience favourites</h2>' + videos(k.originals, n, 'Original') + '</section>' : '') +
+      (yt ?
+        '<section data-section="YouTube">' +
+          '<div class="yt-head"><h2 class="h2-sm ins-title"><img class="ins-logo yt" src="' + IMG + 'logo-youtube.png" alt="" />YouTube insights</h2><span class="yt-chip">' + esc(yt.days || 28) + ' days</span></div>' +
+          '<div class="yt-grid">' +
+            '<div class="yt-card"><div class="yt-label">Views</div><div class="yt-num">' + lakh(yt.views) + '</div>' + (yt.viewsChange > 0 ? '<div class="yt-gain">' + up(lakh(yt.viewsChange)) + '</div>' : '') + '</div>' +
+            '<div class="yt-card"><div class="yt-label">Audience</div><div class="yt-num">' + lakh(yt.monthlyAudience) + '</div><div class="yt-gain yt-note">monthly</div></div>' +
+            '<div class="yt-card"><div class="yt-label">Subscribers</div><div class="yt-num">' + Number(yt.subscribers).toLocaleString('en-IN') + '</div>' +
+              (yt.subscribersGained > 0 ? '<div class="yt-gain">' + up('+' + Number(yt.subscribersGained).toLocaleString('en-IN')) + '</div>' : '') + '</div>' +
+            (yt.shortsStayedPct > 0 ?
+              '<div class="yt-card yt-wide"><div class="yt-label">How viewers engaged with Shorts</div>' +
+                '<div class="yt-bar"><i style="width:' + Number(yt.shortsStayedPct) + '%"></i></div>' +
+                '<div class="yt-split"><div><b>' + Number(yt.shortsStayedPct).toFixed(1) + '%</b><span>Stayed to watch</span></div>' +
+                '<div><b>' + (100 - yt.shortsStayedPct).toFixed(1) + '%</b><span>Swiped away</span></div></div></div>' : '') +
+          '</div>' +
+          '<p class="foot">From YouTube Studio, ' + esc(ytRange(yt)) + '</p>' +
+        '</section>' +
+        (yt.topShorts && yt.topShorts.length ?
+          '<section data-section="Audience Favourites"><h2 class="h2-sm">Audience favourites</h2>' +
+            '<p class="sec-sub">Top Shorts, last ' + esc(yt.days || 28) + ' days</p>' + shortsShelf(yt.topShorts) + '</section>' : '') : '') +
       '<section data-section="Collaboration">' +
         '<h2 class="h2-sm">' + esc(k.dealTitle || 'This collaboration') + '</h2>' +
         '<div class="deal">' +
@@ -113,7 +216,7 @@
         '<p class="deal-note">Prices cover only what was asked for in your message or email. Anything added later is quoted separately.</p>' +
         (k.dealNotes || []).map(function (t) { return '<p class="deal-note">' + esc(t) + '</p>'; }).join('') +
       '</section>' +
-      (k.card === 'rate' ? '' :
+      (k.card === 'rate' || !k.costBreakdown ? '' :
       '<section data-section="Value">' +
         '<h2 class="h2-sm">Cost breakdown</h2>' +
         '<div class="v-card">' +

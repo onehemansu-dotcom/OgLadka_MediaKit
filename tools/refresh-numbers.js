@@ -117,7 +117,9 @@ const numbers = {
   nonFollowerPct: input.nonFollowerPct, median: median, engagement: +(eng * 100).toFixed(2),
   mostLoved: Object.assign({}, oldNumbers.mostLoved || {}, input.mostLoved || {}),
   partnerViews: Object.assign({}, oldNumbers.partnerViews || {}, input.partnerViews || {}),
-  reelViewsAsOf: input.mostLoved || input.partnerViews ? input.date : oldNumbers.reelViewsAsOf
+  reelViewsAsOf: input.mostLoved || input.partnerViews ? input.date : oldNumbers.reelViewsAsOf,
+  youtube: input.youtube || oldNumbers.youtube,
+  igAudience: input.igAudience || oldNumbers.igAudience
 };
 
 if (!dry) {
