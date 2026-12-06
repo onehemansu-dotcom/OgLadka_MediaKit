@@ -43,5 +43,16 @@
     "engagement": 4.99,
     "rate": 29999,
     "verdict": "Good"
+  },
+  {
+    "date": "2026-12-06",
+    "followers": 70391,
+    "views30": 1426406,
+    "reached30": 778960,
+    "nonFollowerPct": 92.3,
+    "median": 159877,
+    "engagement": 4.66,
+    "rate": 29999,
+    "verdict": "Bad"
   }
 ]

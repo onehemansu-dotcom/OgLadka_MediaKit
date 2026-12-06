@@ -1,18 +1,18 @@
 {
-  "date": "2026-11-14",
-  "followers": 70766,
-  "views30": 1779165,
-  "reached30": 975079,
-  "nonFollowerPct": 92.4,
-  "median": 164232.5,
-  "engagement": 4.99,
+  "date": "2026-12-06",
+  "followers": 70391,
+  "views30": 1426406,
+  "reached30": 778960,
+  "nonFollowerPct": 92.3,
+  "median": 159877,
+  "engagement": 4.66,
   "mostLoved": {
-    "Video: Matte Paint Care": 2762611,
-    "Video: Iridium Spark Plug": 974568,
-    "Video: Gear Shifting Guide": 2380152,
-    "Video: Engine Braking Explained": 1590491,
-    "Video: Insurance Rejected": 396994,
-    "Video: How to Legally Wrap a Bike": 918500
+    "Video: Matte Paint Care": 2768181,
+    "Video: Iridium Spark Plug": 1008106,
+    "Video: Gear Shifting Guide": 2382820,
+    "Video: Engine Braking Explained": 1591217,
+    "Video: Insurance Rejected": 413535,
+    "Video: How to Legally Wrap a Bike": 918841
   },
   "partnerViews": {
     "car101": 2470573,
@@ -20,5 +20,5 @@
     "triumph": 9048,
     "re": 63956
   },
-  "reelViewsAsOf": "2026-11-30"
+  "reelViewsAsOf": "2026-12-06"
 }
