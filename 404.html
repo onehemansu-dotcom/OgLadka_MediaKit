@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>OG Ladka media kit</title>
+<!-- GitHub Pages shows this page for any address that doesn't exist on the site. A brand kit that
+     was removed (k/<id>/, 90 days after it was made) lands here, so it gets the same
+     "This media kit has expired" note and request button as k/kit.js. Anything else gets a plain
+     "page not found" with a link to the main media kit. -->
+<base href="/OgLadka_MediaKit/" />
+<meta name="theme-color" content="#F4F4F4" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="favicon.ico" sizes="any" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="k/kit.css" />
+</head>
+<body>
+<main id="kit" class="single kit">
+  <section class="kit-state"><h1 class="h2">This page doesn’t exist</h1>
+    <p>The link may be old or cut off.</p>
+    <a class="btn btn-primary" href="./">Open the media kit</a>
+  </section>
+</main>
+<script>
+(function () {
+  var m = location.pathname.match(/\/k\/([a-z0-9]{6,16})\/?/);
+  if (!m) return;
+  var root = document.getElementById('kit');
+  root.innerHTML = '';
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function show(c) {
+    var link = location.origin + location.pathname;
+    var subject = 'New media kit request';
+    var body = 'Hi Hemansu,\n\nThe media kit you sent us has expired (' + link + '). Could you send a new one with your latest numbers?\n\nThanks,\n';
+    var phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+    var href = phone
+      ? 'mailto:' + c.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+      : 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(c.email) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    root.innerHTML = '<section class="kit-state kit-expired">' +
+      '<h1 class="h2">This media kit has expired</h1>' +
+      '<p>Media kits stay open for 30 days so the numbers are always fresh. Request a new one to get the latest.</p>' +
+      (c.email ? '<a class="btn btn-primary" href="' + esc(href) + '"' + (phone ? '' : ' target="_blank" rel="noopener"') + '>Request a new media kit</a>' : '') +
+      '<div class="c-rows">' +
+        '<div class="c-row"><span>Phone</span><b><a href="tel:' + esc(String(c.phone).replace(/\s/g, '')) + '">' + esc(c.phone) + '</a></b></div>' +
+        (c.email ? '<div class="c-row"><span>Email</span><b class="sel">' + esc(c.email) + '</b></div>' : '') +
+      '</div></section>';
+  }
+  var fallback = { phone: '+91 76763 37153', email: '' };
+  fetch('tools/contact.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : fallback; })
+    .then(function (c) { show(c && c.phone ? c : fallback); })
+    .catch(function () { show(fallback); });
+})();
+</script>
+</body>
+</html>

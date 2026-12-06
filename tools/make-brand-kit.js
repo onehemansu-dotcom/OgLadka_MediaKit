@@ -137,10 +137,16 @@ if (rateCard && originals.length && originals.length !== 3) stop('a rate card ta
 if (partnerships.length > 3) stop('3 partnerships at most');
 const work = partnerships.concat(originals);
 
-// Open for 70 days from the day it's made, then the page says it has expired and the daily
-// workflow (.github/workflows/expire-kits.yml) deletes the folder. Proof of what was sent lives in Notion.
-const KIT_DAYS = 70;
-const expires = new Date(new Date(spec.date + 'T12:00:00Z').getTime() + KIT_DAYS * 864e5).toISOString().slice(0, 10);
+// Open for 30 days from the day it's made and first sent (spec.date): from then on the page shows
+// "This media kit has expired" with a button to request a new one (k/kit.js, OPEN_DAYS).
+// The page stays up until REMOVE_DAYS so that note keeps working, then the daily workflow
+// (.github/workflows/expire-kits.yml) deletes the folder and the site's 404.html shows the note instead.
+// Proof of what was sent lives in Notion.
+const KIT_DAYS = 30;
+const REMOVE_DAYS = 90;
+const addDays = (n) => new Date(new Date(spec.date + 'T12:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+const expires = addDays(KIT_DAYS);
+const removeOn = addDays(REMOVE_DAYS);
 
 const payload = {
   v: 2,
@@ -192,7 +198,7 @@ function textCopy(p) {
     p.card === 'rate' ? '' : 'Cost breakdown: ' + medianText + ' views on a typical Reel, ₹' + (p.reel.price / median).toFixed(2) + ' cost per view, ₹' + (p.reel.price / (median * eng)).toFixed(2) + ' cost per like, comment or share, ₹' + Math.round(p.reel.price / median * 1000) + ' cost per 1,000 views.',
     'Contact details: phone and email.',
     'Footer: This ' + (p.card === 'rate' ? 'rate card' : 'custom media kit') + ' was made for ' + p.forName.replace(/\.$/, '') + '. Prices and numbers can change for other brands, depending on the latest performance and the deliverables. Instagram and YouTube links.',
-    'Open until ' + p.expires + '.'
+    'Open 30 days, closes on ' + p.expires + '.'
   ].filter(Boolean);
   return { text: out.join('\n'), total: total, addons: p.items.map(line).join('; ') };
 }
@@ -228,6 +234,7 @@ function shell(opts) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="kit-expires" content="${expires}" />
+<meta name="kit-remove" content="${removeOn}" />
 <meta name="referrer" content="no-referrer" />
 <title>${rateCard ? 'OG Ladka rate card' : 'OG Ladka media kit'}</title>
 <meta name="theme-color" content="#F4F4F4" media="(prefers-color-scheme: light)" />
@@ -297,6 +304,6 @@ fs.writeFileSync(path.join(dir, 'index.html'), shell({ preview: false, data: dat
 const copy = textCopy(payload);
 console.log('Kit for ' + spec.brand + ' (slug ' + slug + ')');
 console.log('Link: ' + SITE + 'k/' + id + '/#' + keyText);
-console.log('id ' + id + '  key ' + keyText + '  open until ' + expires);
+console.log('id ' + id + '  key ' + keyText + '  open until ' + expires + ' (closes that day)  removed ' + removeOn);
 console.log('Reel ' + spec.reel + '  Add-ons: ' + (copy.addons || 'none') + '  Total ' + copy.total);
 console.log('\n--- Text copy for Notion (Quotes Sent) ---\n' + copy.text);

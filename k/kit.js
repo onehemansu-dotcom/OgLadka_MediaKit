@@ -246,19 +246,49 @@
     });
   }
 
-  // Each kit is open for 70 days from the day it was made (k.expires). After that it shows a short
-  // note with the contact details, and a daily GitHub workflow deletes the folder.
+  // Every kit is open for 30 days from the day it was made and first sent (k.date), India time.
+  // This one rule covers every kit already sent, so changing OPEN_DAYS here changes them all.
+  // An older kit with an earlier k.expires closes on that day instead.
+  // After that the kit shows a note with a button that opens a ready email asking for a new one.
+  // The page itself stays up until its kit-remove date (tools/make-brand-kit.js); after that the
+  // site's 404.html shows the same note.
+  var OPEN_DAYS = 30;
+  function closesAt(k) {
+    var t = new Date(k.date + 'T00:00:00+05:30').getTime() + OPEN_DAYS * 864e5;
+    var old = k.expires ? new Date(k.expires + 'T00:00:00+05:30').getTime() : NaN;
+    return old < t ? old : t;
+  }
+  function dmy(iso) {
+    var d = new Date(iso + 'T12:00:00+05:30');
+    var m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return d.getUTCDate() + ' ' + m[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  }
+  // Phones open their mail app (Gmail on most Android phones); laptops open Gmail in a new tab.
+  function mailLink(to, subject, body) {
+    var phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+    var href = phone
+      ? 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
+      : 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(to) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    return 'href="' + esc(href) + '"' + (phone ? '' : ' target="_blank" rel="noopener"');
+  }
   function expired(k) {
-    root.innerHTML = '<section class="kit-state"><h1 class="h2">This page has expired.</h1>' +
-      '<p>For a fresh quote, get in touch.</p>' +
+    var what = k.card === 'rate' ? 'rate card' : 'media kit';
+    var brand = String(k.forName || k.brand || '').replace(/\.$/, '');
+    var subject = 'New ' + what + ' request' + (brand ? ': ' + brand : '');
+    var body = 'Hi Hemansu,\n\nThe ' + what + ' you sent us on ' + dmy(k.date) + ' has expired. Could you send a new one with your latest numbers?\n\nThanks,\n';
+    root.innerHTML = '<section class="kit-state kit-expired" data-section="Expired">' +
+      '<h1 class="h2">This ' + what + ' has expired</h1>' +
+      '<p>' + (what === 'rate card' ? 'Rate cards' : 'Media kits') + ' stay open for ' + OPEN_DAYS + ' days so the numbers are always fresh. Request a new one to get the latest.</p>' +
+      '<a class="btn btn-primary" data-label="Request new kit" data-category="Request" ' + mailLink(k.contact.email, subject, body) + '>Request a new ' + what + '</a>' +
       '<div class="c-rows">' +
-        '<div class="c-row"><span>Phone</span><b><a href="tel:' + k.contact.phone.replace(/\s/g, '') + '">' + esc(k.contact.phone) + '</a></b></div>' +
+        '<div class="c-row"><span>Phone</span><b><a data-label="Contact: Phone" data-category="Contact" href="tel:' + k.contact.phone.replace(/\s/g, '') + '">' + esc(k.contact.phone) + '</a></b></div>' +
         '<div class="c-row"><span>Email</span><b class="sel">' + esc(k.contact.email) + '</b></div>' +
       '</div></section>';
+    document.title = 'OG Ladka ' + what;
   }
 
   load().then(function (k) {
-    if (k.expires && Date.now() >= new Date(k.expires + 'T00:00:00+05:30').getTime() && !window.KIT_IGNORE_EXPIRY) { expired(k); reveal(); return; }
+    if (Date.now() >= closesAt(k) && !window.KIT_IGNORE_EXPIRY) { expired(k); track(k); reveal(); return; }
     return fresh(k.numbers).then(function (n) { render(k, n); track(k); reveal(); });
   }).catch(function () { broken(); reveal(); });
 })();

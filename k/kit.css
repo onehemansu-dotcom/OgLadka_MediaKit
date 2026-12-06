@@ -100,7 +100,10 @@ main.kit footer.kit-foot{margin-top:-16px;display:flex;flex-direction:column;ali
 /* Loading and broken-link states */
 .kit-state{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:34ch}
 .kit-state p{color:var(--sub)}
-.kit-state .btn{max-width:260px}
+.kit-state .btn{flex:none;max-width:260px}
+/* Expired kit: note, request button, then phone and email */
+.kit-expired .btn{margin-top:6px}
+.kit-expired .c-rows{margin-top:10px}
 
 @media (prefers-reduced-motion:no-preference){
   .kit-in > *{animation:og-rise .7s cubic-bezier(.2,.7,.2,1) both}
