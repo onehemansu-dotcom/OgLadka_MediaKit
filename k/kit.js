@@ -396,7 +396,8 @@
   // Moving previews: when a video tile scrolls into view, the cover shows for a second, then a short
   // muted clip of that Reel plays inside it on loop: one clean shot (about 2 seconds) where he holds
   // the product or stands with the bike, cut from his own Instagram download (clips/<Instagram code>.mp4;
-  // clips/index.json lists every clip and the second of the Reel it starts at). Taps still open the
+  // clips/index.json lists every clip as "start-end" seconds of the Reel; that also goes on the file link,
+  // so a re-cut clip is never served from an old cache). Taps still open the
   // Reel or Short. Skipped when the phone asks for less motion or data saving.
   var CLIPS = IMG.replace(/images\/$/, 'clips/');
   function motion() {
@@ -405,8 +406,6 @@
     if (!tiles.length || !LIVE || !('IntersectionObserver' in window) || conn.saveData ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     fetch(CLIPS + 'index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (have) {
-      // index.json: { "<Instagram code>": <second the clip starts in the Reel> }; the number also
-      // goes on the file link so a re-cut clip isn't served from an old cache
       tiles = tiles.filter(function (t) { return have && have[t.getAttribute('data-clip')] !== undefined; });
       if (!tiles.length) return;
       var io = new IntersectionObserver(function (entries) {
