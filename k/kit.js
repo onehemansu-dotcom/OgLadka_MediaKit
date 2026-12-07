@@ -393,12 +393,11 @@
     document.title = 'OG Ladka ' + what;
   }
 
-  // Moving previews: when a video tile scrolls into view, a 4-second muted clip of that Reel plays
-  // inside it on loop (clips/<Instagram code>.mp4, cut from his own Instagram download: for brand
-  // videos, the 4 seconds where he holds the product or stands with the bike; clips/index.json lists
-  // every clip and the second it starts at). The cover shows for a
-  // second before the clip starts. Taps still open the Reel or Short. Skipped when the phone
-  // asks for less motion or data saving; the still cover stays until the clip is really playing.
+  // Moving previews: when a video tile scrolls into view, the cover shows for a second, then a short
+  // muted clip of that Reel plays inside it on loop: one clean shot (about 2 seconds) where he holds
+  // the product or stands with the bike, cut from his own Instagram download (clips/<Instagram code>.mp4;
+  // clips/index.json lists every clip and the second of the Reel it starts at). Taps still open the
+  // Reel or Short. Skipped when the phone asks for less motion or data saving.
   var CLIPS = IMG.replace(/images\/$/, 'clips/');
   function motion() {
     var tiles = [].slice.call(document.querySelectorAll('[data-clip]'));
