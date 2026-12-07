@@ -394,8 +394,10 @@
   }
 
   // Moving previews: when a video tile scrolls into view, a 4-second muted clip of that Reel plays
-  // inside it on loop (clips/<Instagram code>.mp4, cut from his own Instagram download; the list of
-  // clips that exist is clips/index.json). Taps still open the Reel or Short. Skipped when the phone
+  // inside it on loop (clips/<Instagram code>.mp4, cut from his own Instagram download: for brand
+  // videos, the 4 seconds where he holds the product or stands with the bike; clips/starts.json keeps
+  // where each clip starts; the list of clips that exist is clips/index.json). The cover shows for a
+  // second before the clip starts. Taps still open the Reel or Short. Skipped when the phone
   // asks for less motion or data saving; the still cover stays until the clip is really playing.
   var CLIPS = IMG.replace(/images\/$/, 'clips/');
   function motion() {
@@ -410,19 +412,27 @@
         entries.forEach(function (en) {
           var t = en.target, v = t.querySelector('video.clip');
           if (en.isIntersecting) {
-            if (!v) {
-              v = document.createElement('video');
-              v.className = 'clip'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
-              v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
-              v.preload = 'auto'; v.src = CLIPS + t.getAttribute('data-clip') + '.mp4';
-              v.addEventListener('playing', function () { t.classList.add('is-live'); });
-              v.addEventListener('error', function () { v.remove(); t.classList.remove('is-live'); });
-              t.insertBefore(v, t.firstChild.nextSibling);
-            }
-            var p = v.play(); if (p && p.catch) p.catch(function () {});
-          } else if (v) { v.pause(); }
+            // the cover shows for a second first, then the clip starts
+            if (!t._timer) t._timer = setTimeout(function () { t._timer = null; play(t); }, 1000);
+          } else {
+            clearTimeout(t._timer); t._timer = null;
+            if (v) v.pause();
+          }
         });
       }, { threshold: 0.5 });
+      function play(t) {
+        var v = t.querySelector('video.clip');
+        if (!v) {
+          v = document.createElement('video');
+          v.className = 'clip'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+          v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+          v.preload = 'auto'; v.src = CLIPS + t.getAttribute('data-clip') + '.mp4';
+          v.addEventListener('playing', function () { t.classList.add('is-live'); });
+          v.addEventListener('error', function () { v.remove(); t.classList.remove('is-live'); });
+          t.insertBefore(v, t.firstChild.nextSibling);
+        }
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+      }
       tiles.forEach(function (t) { io.observe(t); });
     }).catch(function () {});
   }
