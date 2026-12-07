@@ -136,7 +136,7 @@ const partnerViews = numbers.partnerViews || {};
 function fromAudit(v) {
   if (!v.title || !v.href || !v.img) stop('a video object needs title, href and img');
   [v.img, v.badge].filter(Boolean).forEach((f) => fs.existsSync(path.join(ROOT, 'images', f)) || stop('missing image images/' + f));
-  return { title: v.title, href: v.href, img: v.img, badge: v.badge || '', views: v.views || 0 };
+  return { title: v.title, href: v.href, img: v.img, badge: v.badge || '', views: v.views || 0, yt: v.yt || '' };
 }
 const partnerships = (spec.partnerships || cat.partnerships).map((k) => {
   if (typeof k === 'object') return fromAudit(k);
@@ -181,6 +181,8 @@ const payload = {
   costBreakdown: !!spec.costBreakdown,
   // Instagram insights section: shown automatically when YouTube is shown, or with "igInsights": true.
   igInsights: !!spec.igInsights,
+  // Moving previews (muted YouTube copies in the video tiles). Demo only for now: "motion": true.
+  motion: !!spec.motion,
   // YouTube numbers only when they asked for something on YouTube (a Shorts repost, a video...).
   // "youtube": true or false in the spec decides it by hand.
   youtube: spec.youtube !== undefined ? !!spec.youtube

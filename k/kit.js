@@ -55,7 +55,7 @@
   function reelsGrid(list, n, group) {
     return '<div class="reels-grid">' + list.map(function (w) {
       var views = w.views > 0 ? w.views : (w.label && n.mostLoved && n.mostLoved[w.label] > 0 ? n.mostLoved[w.label] : 0);
-      return '<a data-label="' + group + ': ' + esc(w.title) + '" data-category="' + group + '" class="reel-tile" href="' + esc(w.href) + '" target="_blank" rel="noopener">' +
+      return '<a data-label="' + group + ': ' + esc(w.title) + '" data-category="' + group + '" class="reel-tile"' + (w.yt ? ' data-yt="' + esc(w.yt) + '"' : '') + ' href="' + esc(w.href) + '" target="_blank" rel="noopener">' +
         '<img src="' + IMG + esc(w.img) + '" alt="' + esc(w.title) + '" />' +
         (w.badge ? '<img class="reel-badge" src="' + IMG + esc(w.badge) + '" alt="" />' : '') +
         (views ? '<span class="reel-views">' + PLAY_ICON + shortK(views) + '</span>' : '') + '</a>';
@@ -64,7 +64,7 @@
   // YouTube Shorts shelf: tall cards, title and views over the picture, like the Shorts row on YouTube.
   function shortsShelf(list) {
     return '<div class="shorts">' + list.map(function (v) {
-      return '<a data-label="Short: ' + esc(v.title) + '" data-category="Short" class="short" href="https://www.youtube.com/shorts/' + esc(v.id) + '" target="_blank" rel="noopener">' +
+      return '<a data-label="Short: ' + esc(v.title) + '" data-category="Short" class="short" data-yt="' + esc(v.id) + '" href="https://www.youtube.com/shorts/' + esc(v.id) + '" target="_blank" rel="noopener">' +
         '<img src="' + IMG + esc(v.img) + '" alt="' + esc(v.title) + '" />' +
         '<span class="short-views">' + lakhViews(v.views) + '</span>' +
         (watched(v) ? '<span class="short-progress" aria-hidden="true"><i style="width:' + watched(v) + '%"></i></span>' : '') + '</a>';
@@ -392,8 +392,62 @@
     document.title = 'OG Ladka ' + what;
   }
 
+  // Moving previews: when a video tile scrolls into view, its YouTube copy plays inside it, muted,
+  // looping the first 4 seconds. Taps still open the Reel or Short. Skipped when the phone asks for
+  // less motion or data saving; the still cover stays until the video is really playing.
+  function motion() {
+    var tiles = [].slice.call(document.querySelectorAll('[data-yt]'));
+    var conn = navigator.connection || {};
+    if (!tiles.length || !('IntersectionObserver' in window) || conn.saveData ||
+      (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var apiReady = null;
+    function api() {
+      if (apiReady) return apiReady;
+      apiReady = new Promise(function (res) {
+        if (window.YT && YT.Player) return res();
+        var prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function () { if (prev) prev(); res(); };
+        var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
+        document.head.appendChild(s);
+      });
+      return apiReady;
+    }
+    function start(tile) {
+      if (tile._player) { try { tile._player.playVideo(); } catch (e) {} return; }
+      tile._player = 'loading';
+      api().then(function () {
+        var box = document.createElement('div'); box.className = 'yt-live';
+        var slot = document.createElement('div'); box.appendChild(slot); tile.appendChild(box);
+        var timer = null;
+        tile._player = new YT.Player(slot, {
+          host: 'https://www.youtube-nocookie.com', videoId: tile.getAttribute('data-yt'), width: '100%', height: '100%',
+          playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, start: 0 },
+          events: {
+            onReady: function (e) { e.target.mute(); if (tile._visible) e.target.playVideo(); },
+            onStateChange: function (e) {
+              if (e.data === 1) {
+                setTimeout(function () { tile.classList.add('is-live'); }, 500);
+                clearInterval(timer);
+                timer = setInterval(function () { try { if (e.target.getCurrentTime() >= 4) e.target.seekTo(0, true); } catch (x) {} }, 200);
+              } else if (e.data === 0) { e.target.seekTo(0, true); e.target.playVideo(); }
+            },
+            onError: function () { box.remove(); tile.classList.remove('is-live'); }
+          }
+        });
+      });
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var t = en.target; t._visible = en.isIntersecting;
+        if (en.isIntersecting) start(t);
+        else if (t._player && t._player.pauseVideo) { try { t._player.pauseVideo(); } catch (e) {} }
+      });
+    }, { threshold: 0.5 });
+    tiles.forEach(function (t) { io.observe(t); });
+  }
+
   load().then(function (k) {
     if (Date.now() >= closesAt(k) && !window.KIT_IGNORE_EXPIRY) { expired(k); track(k); reveal(); return; }
-    return fresh(k.numbers).then(function (n) { render(k, n); track(k); reveal(); });
+    return fresh(k.numbers).then(function (n) { render(k, n); track(k); reveal(); if (k.motion) motion(); });
   }).catch(function () { broken(); reveal(); });
 })();
