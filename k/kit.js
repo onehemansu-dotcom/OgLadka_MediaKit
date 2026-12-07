@@ -395,8 +395,8 @@
 
   // Moving previews: when a video tile scrolls into view, a 4-second muted clip of that Reel plays
   // inside it on loop (clips/<Instagram code>.mp4, cut from his own Instagram download: for brand
-  // videos, the 4 seconds where he holds the product or stands with the bike; clips/starts.json keeps
-  // where each clip starts; the list of clips that exist is clips/index.json). The cover shows for a
+  // videos, the 4 seconds where he holds the product or stands with the bike; clips/index.json lists
+  // every clip and the second it starts at). The cover shows for a
   // second before the clip starts. Taps still open the Reel or Short. Skipped when the phone
   // asks for less motion or data saving; the still cover stays until the clip is really playing.
   var CLIPS = IMG.replace(/images\/$/, 'clips/');
@@ -405,8 +405,10 @@
     var conn = navigator.connection || {};
     if (!tiles.length || !LIVE || !('IntersectionObserver' in window) || conn.saveData ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    fetch(CLIPS + 'index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (have) {
-      tiles = tiles.filter(function (t) { return have.indexOf(t.getAttribute('data-clip')) > -1; });
+    fetch(CLIPS + 'index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (have) {
+      // index.json: { "<Instagram code>": <second the clip starts in the Reel> }; the number also
+      // goes on the file link so a re-cut clip isn't served from an old cache
+      tiles = tiles.filter(function (t) { return have && have[t.getAttribute('data-clip')] !== undefined; });
       if (!tiles.length) return;
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
@@ -426,7 +428,7 @@
           v = document.createElement('video');
           v.className = 'clip'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
           v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
-          v.preload = 'auto'; v.src = CLIPS + t.getAttribute('data-clip') + '.mp4';
+          v.preload = 'auto'; v.src = CLIPS + t.getAttribute('data-clip') + '.mp4?s=' + have[t.getAttribute('data-clip')];
           v.addEventListener('playing', function () { t.classList.add('is-live'); });
           v.addEventListener('error', function () { v.remove(); t.classList.remove('is-live'); });
           t.insertBefore(v, t.firstChild.nextSibling);
