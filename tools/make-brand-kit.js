@@ -212,6 +212,7 @@ function textCopy(p) {
     p.pitch ? 'Bio: The person behind OG Ladka, Bengaluru. ' + p.pitch : '',
     p.partnerships.length ? 'Made for similar brands recently: ' + p.partnerships.map(vid).join('; ') + '.' : '',
     p.favourites && p.originals.length ? 'Audience favourites: ' + p.originals.map(vid).join('; ') + '.' : '',
+    (p.youtube || p.igInsights) ? 'Instagram insights (30 days, as of ' + n.date + '): views ' + n.views30 + ', viewers ' + n.reached30 + ', followers ' + n.followers + ', views from non-followers ' + n.nonFollowerPct + '%' + (n.igAudience ? ', audience men ' + n.igAudience.men + '%, age 18 to 24 ' + n.igAudience.ages['18-24'] + '%, age 25 to 34 ' + n.igAudience.ages['25-34'] + '%' : '') + '.' : '',
     p.youtube && n.youtube ? 'YouTube insights (from YouTube Studio, ' + n.youtube.from + ' to ' + n.youtube.to + '): views ' + n.youtube.views + (n.youtube.viewsChange ? ' (up ' + n.youtube.viewsChange + ')' : '') + ', monthly audience ' + n.youtube.monthlyAudience + ', subscribers ' + n.youtube.subscribers + ' (+' + n.youtube.subscribersGained + '), Shorts stayed to watch ' + n.youtube.shortsStayedPct + '%.' : '',
     p.youtube && n.youtube && (n.youtube.topShorts || []).length ? 'Audience favourites (top Shorts, last ' + (n.youtube.days || 28) + ' days): ' + n.youtube.topShorts.map((v) => v.title + ', ' + v.views + ' views').join('; ') + '.' : '',
     (p.dealTitle || 'This collaboration') + ': ' + p.reel.title + ' ' + inr(p.reel.price) + ' (' + p.reel.desc.replace(/\.$/, '') + ').' +
