@@ -395,61 +395,84 @@
 
   // Moving previews: when a video tile scrolls into view, the cover shows for a second, then a short
   // muted clip of that Reel plays inside it on loop: one clean shot (about 2 seconds) where he holds
-  // the product or stands with the bike, cut from his own Instagram download (clips/<Instagram code>.mp4;
-  // clips/index.json lists every clip as "start-end" seconds of the Reel; that also goes on the file link,
-  // so a re-cut clip is never served from an old cache). Taps still open the
-  // Reel or Short. Skipped when the phone asks for less motion or data saving.
+  // the product or stands with the bike, cut from his own Instagram download. Two copies of each clip:
+  // clips/<Instagram code>.mp4 (a small video, used first) and clips/<code>.webp (a moving picture, used
+  // when the phone won't autoplay video, like an iPhone in Low Power Mode). On a slow connection the
+  // clip starts loading before the tile is on screen and the cover stays until it is ready.
+  // clips/index.json lists every clip as "start-end" seconds of the Reel; that also goes on the file
+  // links, so a re-cut clip is never served from an old cache. Taps still open the Reel or Short.
+  // Skipped only when the phone asks for reduced motion.
   var CLIPS = IMG.replace(/images\/$/, 'clips/');
   function motion() {
     var tiles = [].slice.call(document.querySelectorAll('[data-clip]'));
-    var conn = navigator.connection || {};
-    if (!tiles.length || !LIVE || !('IntersectionObserver' in window) || conn.saveData ||
+    if (!tiles.length || !LIVE || !('IntersectionObserver' in window) ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     fetch(CLIPS + 'index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (have) {
       tiles = tiles.filter(function (t) { return have && have[t.getAttribute('data-clip')] !== undefined; });
       if (!tiles.length) return;
-      var io = new IntersectionObserver(function (entries) {
+      var url = function (t, ext) { var c = t.getAttribute('data-clip'); return CLIPS + c + '.' + ext + '?s=' + have[c]; };
+      var noVideo = false;   // set once a video was refused, so the rest go straight to moving pictures
+
+      // starts loading 600px before the tile reaches the screen
+      var near = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { prepare(en.target); near.unobserve(en.target); } });
+      }, { rootMargin: '600px 0px' });
+      // plays once the tile has been at least half on screen for a second
+      var seen = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
-          var t = en.target, v = t.querySelector('video.clip');
-          t._visible = en.isIntersecting;
+          var t = en.target; t._visible = en.isIntersecting;
           if (en.isIntersecting) {
-            // the cover shows for a second first, then the clip starts
-            if (!t._timer) t._timer = setTimeout(function () { t._timer = null; play(t); }, 1000);
+            if (!t._timer) t._timer = setTimeout(function () { t._timer = null; t._go = true; play(t); }, 1000);
           } else {
-            clearTimeout(t._timer); t._timer = null;
-            if (v) v.pause();
+            clearTimeout(t._timer); t._timer = null; t._go = false;
+            var v = t.querySelector('video.clip'); if (v) v.pause();
           }
         });
       }, { threshold: 0.5 });
-      // iPhones only autoplay a video that is muted, inline and visible on screen, so the clip is
-      // never hidden: it sits over the cover with the cover as its poster, from the first moment.
+
+      function prepare(t) {
+        if (t._ready) return; t._ready = true;
+        if (noVideo) return picture(t);
+        var cover = t.querySelector('img');
+        var v = document.createElement('video');
+        v.className = 'clip';
+        v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
+        ['muted', 'playsinline', 'webkit-playsinline', 'loop', 'disableremoteplayback'].forEach(function (a) { v.setAttribute(a, ''); });
+        v.setAttribute('aria-hidden', 'true');
+        if (cover) v.poster = cover.currentSrc || cover.src;
+        v.preload = 'auto';
+        v.addEventListener('playing', function () { t.classList.add('is-live'); });
+        v.addEventListener('canplay', function () { if (t._go && v.paused) play(t); });
+        v.addEventListener('error', function () { v.remove(); picture(t); });
+        v.src = url(t, 'mp4');
+        t.insertBefore(v, t.firstChild.nextSibling);
+      }
       function play(t) {
+        prepare(t);
+        if (t._pic) return showPic(t);
         var v = t.querySelector('video.clip');
-        if (!v) {
-          var cover = t.querySelector('img');
-          v = document.createElement('video');
-          v.className = 'clip';
-          v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
-          ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'loop', 'disableremoteplayback'].forEach(function (a) { v.setAttribute(a, ''); });
-          v.setAttribute('aria-hidden', 'true');
-          if (cover) v.poster = cover.currentSrc || cover.src;
-          v.preload = 'auto';
-          v.src = CLIPS + t.getAttribute('data-clip') + '.mp4?s=' + have[t.getAttribute('data-clip')];
-          v.addEventListener('playing', function () { t.classList.add('is-live'); });
-          v.addEventListener('error', function () { v.remove(); t.classList.remove('is-live'); });
-          v.addEventListener('canplay', function () { if (t._visible && v.paused) start(v); });
-          t.insertBefore(v, t.firstChild.nextSibling);
-          v.load();
-        }
-        start(v);
+        if (!v || !v.paused) return;
+        var p = v.play();
+        if (p && p.catch) p.catch(function (e) {
+          // autoplay refused (Low Power Mode and similar): switch every tile to moving pictures
+          if (e && e.name === 'NotAllowedError') { noVideo = true; tiles.forEach(function (x) { var y = x.querySelector('video.clip'); if (y) { y.remove(); picture(x); } }); }
+        });
       }
-      function start(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-      // Low Power Mode on iPhones blocks autoplay until the person touches the page: try again then.
-      function retry() {
-        tiles.forEach(function (t) { var v = t.querySelector('video.clip'); if (t._visible && v && v.paused) start(v); });
+      // loads the moving picture early; it goes on the tile only after the cover's one second
+      function picture(t) {
+        if (t._pic) return showPic(t);
+        var im = t._pic = new Image();
+        im.className = 'clip'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.decoding = 'async';
+        im.onload = function () { im._loaded = true; showPic(t); };
+        im.src = url(t, 'webp');
       }
-      ['touchend', 'click', 'scroll'].forEach(function (e) { window.addEventListener(e, retry, { passive: true }); });
-      tiles.forEach(function (t) { io.observe(t); });
+      function showPic(t) {
+        var im = t._pic;
+        if (!im || !im._loaded || !t._go || im.parentNode) return;
+        im.src = im.src;   // restart from the first frame
+        t.insertBefore(im, t.firstChild.nextSibling); t.classList.add('is-live');
+      }
+      tiles.forEach(function (t) { near.observe(t); seen.observe(t); });
     }).catch(function () {});
   }
 
