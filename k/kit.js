@@ -101,6 +101,8 @@
   }
 
   function render(k, n) {
+    // His YouTube handle is @Ogladkaa; kits made before Mon, 7 Dec 2026 saved it as "ogladka" (someone else's channel).
+    if (!k.contact.youtube || /^ogladka$/i.test(k.contact.youtube)) k.contact.youtube = 'Ogladkaa';
     var medianText = shortK(n.median);
     var median = fromShort(medianText);
     var eng = Math.round(n.engagement * 10) / 1000;
