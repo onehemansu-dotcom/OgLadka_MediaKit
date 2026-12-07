@@ -411,6 +411,7 @@
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           var t = en.target, v = t.querySelector('video.clip');
+          t._visible = en.isIntersecting;
           if (en.isIntersecting) {
             // the cover shows for a second first, then the clip starts
             if (!t._timer) t._timer = setTimeout(function () { t._timer = null; play(t); }, 1000);
@@ -420,19 +421,34 @@
           }
         });
       }, { threshold: 0.5 });
+      // iPhones only autoplay a video that is muted, inline and visible on screen, so the clip is
+      // never hidden: it sits over the cover with the cover as its poster, from the first moment.
       function play(t) {
         var v = t.querySelector('video.clip');
         if (!v) {
+          var cover = t.querySelector('img');
           v = document.createElement('video');
-          v.className = 'clip'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
-          v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
-          v.preload = 'auto'; v.src = CLIPS + t.getAttribute('data-clip') + '.mp4?s=' + have[t.getAttribute('data-clip')];
+          v.className = 'clip';
+          v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+          ['muted', 'playsinline', 'webkit-playsinline', 'autoplay', 'loop', 'disableremoteplayback'].forEach(function (a) { v.setAttribute(a, ''); });
+          v.setAttribute('aria-hidden', 'true');
+          if (cover) v.poster = cover.currentSrc || cover.src;
+          v.preload = 'auto';
+          v.src = CLIPS + t.getAttribute('data-clip') + '.mp4?s=' + have[t.getAttribute('data-clip')];
           v.addEventListener('playing', function () { t.classList.add('is-live'); });
           v.addEventListener('error', function () { v.remove(); t.classList.remove('is-live'); });
+          v.addEventListener('canplay', function () { if (t._visible && v.paused) start(v); });
           t.insertBefore(v, t.firstChild.nextSibling);
+          v.load();
         }
-        var p = v.play(); if (p && p.catch) p.catch(function () {});
+        start(v);
       }
+      function start(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      // Low Power Mode on iPhones blocks autoplay until the person touches the page: try again then.
+      function retry() {
+        tiles.forEach(function (t) { var v = t.querySelector('video.clip'); if (t._visible && v && v.paused) start(v); });
+      }
+      ['touchend', 'click', 'scroll'].forEach(function (e) { window.addEventListener(e, retry, { passive: true }); });
       tiles.forEach(function (t) { io.observe(t); });
     }).catch(function () {});
   }
