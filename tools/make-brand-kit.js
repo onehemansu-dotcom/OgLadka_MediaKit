@@ -208,7 +208,7 @@ function textCopy(p) {
   const line = (it) => it.title + ' ' + (it.price > 0 ? inr(it.price) : (it.was ? (it.note || 'Complimentary') + ' (was ' + inr(it.was) + ')' : (it.note || 'Included')));
   const total = p.reel.price + priced.reduce((s, it) => s + it.price, 0);
   const out = [
-    'Profile header: ogladkaa (verified), ' + p.contact.name + '. ' + sk(n.views30) + ' views in 30 days, ' + n.nonFollowerPct.toFixed(1) + '% non-follower views, ' + (eng * 100).toFixed(1) + '% engagement (numbers as of ' + n.date + ').',
+    'Profile header: ogladkaa (verified), ' + p.contact.name + '. ' + (p.youtube && n.youtube ? sk(n.views30 + n.youtube.views) + ' monthly views (Instagram and YouTube together), ' : sk(n.views30) + ' views in 30 days, ') + n.nonFollowerPct.toFixed(1) + '% non-follower views, ' + (eng * 100).toFixed(1) + '% engagement (numbers as of ' + n.date + ').',
     p.pitch ? 'Bio: The person behind OG Ladka, Bengaluru. ' + p.pitch : '',
     p.partnerships.length ? 'Made for similar brands recently: ' + p.partnerships.map(vid).join('; ') + '.' : '',
     p.favourites && p.originals.length ? 'Audience favourites: ' + p.originals.map(vid).join('; ') + '.' : '',
