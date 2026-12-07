@@ -52,10 +52,11 @@
   }
 
   var PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  function reelCode(href) { var m = String(href || '').match(/instagram\.com\/reels?\/([\w-]+)/); return m ? m[1] : ''; }
   function reelsGrid(list, n, group) {
     return '<div class="reels-grid">' + list.map(function (w) {
       var views = w.views > 0 ? w.views : (w.label && n.mostLoved && n.mostLoved[w.label] > 0 ? n.mostLoved[w.label] : 0);
-      return '<a data-label="' + group + ': ' + esc(w.title) + '" data-category="' + group + '" class="reel-tile"' + (w.yt ? ' data-yt="' + esc(w.yt) + '"' : '') + ' href="' + esc(w.href) + '" target="_blank" rel="noopener">' +
+      return '<a data-label="' + group + ': ' + esc(w.title) + '" data-category="' + group + '" class="reel-tile"' + (reelCode(w.href) ? ' data-clip="' + esc(reelCode(w.href)) + '"' : '') + ' href="' + esc(w.href) + '" target="_blank" rel="noopener">' +
         '<img src="' + IMG + esc(w.img) + '" alt="' + esc(w.title) + '" />' +
         (w.badge ? '<img class="reel-badge" src="' + IMG + esc(w.badge) + '" alt="" />' : '') +
         (views ? '<span class="reel-views">' + PLAY_ICON + shortK(views) + '</span>' : '') + '</a>';
@@ -64,7 +65,7 @@
   // YouTube Shorts shelf: tall cards, title and views over the picture, like the Shorts row on YouTube.
   function shortsShelf(list) {
     return '<div class="shorts">' + list.map(function (v) {
-      return '<a data-label="Short: ' + esc(v.title) + '" data-category="Short" class="short" data-yt="' + esc(v.id) + '" href="https://www.youtube.com/shorts/' + esc(v.id) + '" target="_blank" rel="noopener">' +
+      return '<a data-label="Short: ' + esc(v.title) + '" data-category="Short" class="short"' + (v.ig ? ' data-clip="' + esc(v.ig) + '"' : '') + ' href="https://www.youtube.com/shorts/' + esc(v.id) + '" target="_blank" rel="noopener">' +
         '<img src="' + IMG + esc(v.img) + '" alt="' + esc(v.title) + '" />' +
         '<span class="short-views">' + lakhViews(v.views) + '</span>' +
         (watched(v) ? '<span class="short-progress" aria-hidden="true"><i style="width:' + watched(v) + '%"></i></span>' : '') + '</a>';
@@ -392,58 +393,38 @@
     document.title = 'OG Ladka ' + what;
   }
 
-  // Moving previews: when a video tile scrolls into view, its YouTube copy plays inside it, muted,
-  // looping the first 4 seconds. Taps still open the Reel or Short. Skipped when the phone asks for
-  // less motion or data saving; the still cover stays until the video is really playing.
+  // Moving previews: when a video tile scrolls into view, a 4-second muted clip of that Reel plays
+  // inside it on loop (clips/<Instagram code>.mp4, cut from his own Instagram download; the list of
+  // clips that exist is clips/index.json). Taps still open the Reel or Short. Skipped when the phone
+  // asks for less motion or data saving; the still cover stays until the clip is really playing.
+  var CLIPS = IMG.replace(/images\/$/, 'clips/');
   function motion() {
-    var tiles = [].slice.call(document.querySelectorAll('[data-yt]'));
+    var tiles = [].slice.call(document.querySelectorAll('[data-clip]'));
     var conn = navigator.connection || {};
-    if (!tiles.length || !('IntersectionObserver' in window) || conn.saveData ||
+    if (!tiles.length || !LIVE || !('IntersectionObserver' in window) || conn.saveData ||
       (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-    var apiReady = null;
-    function api() {
-      if (apiReady) return apiReady;
-      apiReady = new Promise(function (res) {
-        if (window.YT && YT.Player) return res();
-        var prev = window.onYouTubeIframeAPIReady;
-        window.onYouTubeIframeAPIReady = function () { if (prev) prev(); res(); };
-        var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
-        document.head.appendChild(s);
-      });
-      return apiReady;
-    }
-    function start(tile) {
-      if (tile._player) { try { tile._player.playVideo(); } catch (e) {} return; }
-      tile._player = 'loading';
-      api().then(function () {
-        var box = document.createElement('div'); box.className = 'yt-live';
-        var slot = document.createElement('div'); box.appendChild(slot); tile.appendChild(box);
-        var timer = null;
-        tile._player = new YT.Player(slot, {
-          host: 'https://www.youtube-nocookie.com', videoId: tile.getAttribute('data-yt'), width: '100%', height: '100%',
-          playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, start: 0 },
-          events: {
-            onReady: function (e) { e.target.mute(); if (tile._visible) e.target.playVideo(); },
-            onStateChange: function (e) {
-              if (e.data === 1) {
-                setTimeout(function () { tile.classList.add('is-live'); }, 500);
-                clearInterval(timer);
-                timer = setInterval(function () { try { if (e.target.getCurrentTime() >= 4) e.target.seekTo(0, true); } catch (x) {} }, 200);
-              } else if (e.data === 0) { e.target.seekTo(0, true); e.target.playVideo(); }
-            },
-            onError: function () { box.remove(); tile.classList.remove('is-live'); }
-          }
+    fetch(CLIPS + 'index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (have) {
+      tiles = tiles.filter(function (t) { return have.indexOf(t.getAttribute('data-clip')) > -1; });
+      if (!tiles.length) return;
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var t = en.target, v = t.querySelector('video.clip');
+          if (en.isIntersecting) {
+            if (!v) {
+              v = document.createElement('video');
+              v.className = 'clip'; v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+              v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+              v.preload = 'auto'; v.src = CLIPS + t.getAttribute('data-clip') + '.mp4';
+              v.addEventListener('playing', function () { t.classList.add('is-live'); });
+              v.addEventListener('error', function () { v.remove(); t.classList.remove('is-live'); });
+              t.insertBefore(v, t.firstChild.nextSibling);
+            }
+            var p = v.play(); if (p && p.catch) p.catch(function () {});
+          } else if (v) { v.pause(); }
         });
-      });
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        var t = en.target; t._visible = en.isIntersecting;
-        if (en.isIntersecting) start(t);
-        else if (t._player && t._player.pauseVideo) { try { t._player.pauseVideo(); } catch (e) {} }
-      });
-    }, { threshold: 0.5 });
-    tiles.forEach(function (t) { io.observe(t); });
+      }, { threshold: 0.5 });
+      tiles.forEach(function (t) { io.observe(t); });
+    }).catch(function () {});
   }
 
   load().then(function (k) {
