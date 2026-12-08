@@ -52,7 +52,7 @@
   }
 
   var PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-  function reelCode(href) { var m = String(href || '').match(/instagram\.com\/reels?\/([\w-]+)/); return m ? m[1] : ''; }
+  function reelCode(href) { var m = String(href || '').match(/instagram\.com\/(?:[\w.]+\/)?reels?\/([\w-]+)/); return m ? m[1] : ''; }
   function reelsGrid(list, n, group) {
     return '<div class="reels-grid">' + list.map(function (w) {
       var views = w.views > 0 ? w.views : (w.label && n.mostLoved && n.mostLoved[w.label] > 0 ? n.mostLoved[w.label] : 0);
@@ -186,8 +186,10 @@
       igSection +
       (k.partnerships && k.partnerships.length ?
         '<section data-section="Made For Brands"><h2 class="h2-sm">Made for similar brands recently</h2>' + reelsGrid(k.partnerships, n, 'Brand video') + '</section>' : '') +
+      // Instagram favourites (only when the brand asked for best-performing content), as a Reels grid
       (k.favourites && k.originals && k.originals.length ?
-        '<section data-section="Audience Favourites"><h2 class="h2-sm">Audience favourites</h2>' + videos(k.originals, n, 'Original') + '</section>' : '') +
+        '<section data-section="Audience Favourites"><h2 class="h2-sm">Audience favourites</h2>' +
+          (yt ? '<p class="sec-sub">Top Reels on Instagram</p>' : '') + reelsGrid(k.originals, n, 'Original') + '</section>' : '') +
       (yt ?
         '<section data-section="YouTube">' +
           '<div class="yt-head"><h2 class="h2-sm ins-title"><img class="ins-logo yt" src="' + IMG + 'logo-youtube.png" alt="" />YouTube insights</h2><span class="yt-chip">' + esc(yt.days || 28) + ' days</span></div>' +
@@ -205,7 +207,8 @@
           '<p class="foot">From YouTube Studio, ' + esc(ytRange(yt)) + '</p>' +
         '</section>' +
         (yt.topShorts && yt.topShorts.length ?
-          '<section data-section="Audience Favourites"><h2 class="h2-sm">Audience favourites</h2>' +
+          // with Instagram favourites above, this one is named for what it is
+          '<section data-section="Top Shorts"><h2 class="h2-sm">' + (k.favourites && k.originals && k.originals.length ? 'Top Shorts' : 'Audience favourites') + '</h2>' +
             '<p class="sec-sub">Top Shorts, last ' + esc(yt.days || 28) + ' days</p>' + shortsShelf(yt.topShorts) + '</section>' : '') : '') +
       '<section data-section="Collaboration">' +
         '<h2 class="h2-sm">' + esc(k.dealTitle || 'This collaboration') + '</h2>' +
