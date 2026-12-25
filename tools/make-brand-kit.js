@@ -190,6 +190,9 @@ const payload = {
   dealTitle: spec.dealTitle || '',
   totalNote: spec.totalNote || '',
   dealNotes: spec.dealNotes || [],
+  // Rate card for an agency with no brand named yet ("menu": true): add-ons shown as a share of the Reel,
+  // without the "only what was asked for" line.
+  menu: !!spec.menu,
   bench: BENCH[spec.category],
   contact: JSON.parse(fs.readFileSync(path.join(__dirname, 'contact.json'), 'utf8')),
   numbers: numbers
@@ -221,7 +224,7 @@ function textCopy(p) {
       (p.items.length ? ' Add-ons: ' + p.items.map(line).join('; ') + '.' : '') +
       (p.notOffered.length ? ' Not offered: ' + p.notOffered.map((it) => it.title).join('; ') + '.' : '') +
       (priced.length ? ' Total ' + inr(total) + (p.totalNote ? ' ' + p.totalNote : '') + '.' : ''),
-    'Prices cover only what was asked for in your message or email. Anything added later is quoted separately.',
+    p.menu ? '' : 'Prices cover only what was asked for in your message or email. Anything added later is quoted separately.',
     ...(p.dealNotes || []),
     p.card === 'rate' || !p.costBreakdown ? '' : 'Cost breakdown: ' + medianText + ' views on a typical Reel, ₹' + (p.reel.price / median).toFixed(2) + ' cost per view, ₹' + (p.reel.price / (median * eng)).toFixed(2) + ' cost per like, comment or share, ₹' + Math.round(p.reel.price / median * 1000) + ' cost per 1,000 views.',
     'Contact details: phone and email.',

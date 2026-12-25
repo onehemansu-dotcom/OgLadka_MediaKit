@@ -219,7 +219,7 @@
           (priced ? '<div class="q-row q-total"><div class="row-title">Total</div><span class="q-amt">' + inr(total) +
             (k.totalNote ? '<span class="q-plus">' + esc(k.totalNote) + '</span>' : '') + '</span></div>' : '') +
         '</div>' +
-        '<p class="deal-note">Prices cover only what was asked for in your message or email. Anything added later is quoted separately.</p>' +
+        (k.menu ? '' : '<p class="deal-note">Prices cover only what was asked for in your message or email. Anything added later is quoted separately.</p>') +
         (k.dealNotes || []).map(function (t) { return '<p class="deal-note">' + esc(t) + '</p>'; }).join('') +
       '</section>' +
       (k.card === 'rate' || !k.costBreakdown ? '' :
