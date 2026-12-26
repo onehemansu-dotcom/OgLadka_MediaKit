@@ -1,84 +1,126 @@
 {
-  "date": "2026-12-06",
-  "followers": 70391,
-  "views30": 1426406,
-  "reached30": 778960,
-  "nonFollowerPct": 92.3,
-  "median": 159877,
-  "engagement": 4.66,
+  "date": "2026-12-26",
+  "followers": 69556,
+  "views30": 806213,
+  "reached30": 459044,
+  "nonFollowerPct": 90.6,
+  "median": 170492,
+  "engagement": 4.6,
   "mostLoved": {
-    "Video: Matte Paint Care": 2768181,
-    "Video: Iridium Spark Plug": 1008106,
-    "Video: Gear Shifting Guide": 2382820,
-    "Video: Engine Braking Explained": 1591217,
-    "Video: Insurance Rejected": 413535,
-    "Video: How to Legally Wrap a Bike": 918841
+    "Video: Matte Paint Care": 2771893,
+    "Video: Iridium Spark Plug": 1018118,
+    "Video: Gear Shifting Guide": 2384126,
+    "Video: Engine Braking Explained": 1591670,
+    "Video: Insurance Rejected": 420418,
+    "Video: How to Legally Wrap a Bike": 919165
   },
   "partnerViews": {
-    "car101": 2576544,
+    "car101": 2576547,
     "ktm": 31313,
-    "triumph": 9048,
+    "triumph": 9126,
     "re": 64686
   },
-  "reelViewsAsOf": "2026-12-06",
+  "reelViewsAsOf": "2026-12-26",
   "youtube": {
-    "from": "2026-11-08",
-    "to": "2026-12-05",
+    "from": "2026-11-27",
+    "to": "2026-12-24",
     "days": 28,
-    "views": 430000,
-    "viewsChange": 130000,
-    "monthlyAudience": 190000,
+    "views": 436986,
+    "viewsChange": 201242,
+    "monthlyAudience": 188355,
     "subscribers": 12108,
-    "subscribersGained": 734,
-    "watchHours": 3100,
-    "watchHoursChange": 456.9,
-    "shortsStayedPct": 75.6,
-    "engagedViews": 260000,
-    "likes": 10000,
+    "subscribersAsOf": "2026-12-05",
+    "subscribersGained": 623,
+    "watchHours": 2995,
+    "watchHoursChange": 1306.9,
+    "shortsStayedPct": 78.6,
+    "engagedViews": 254434,
+    "likes": 9420,
+    "comments": 68,
+    "shares": 405,
+    "subscribedViewsPct": 2.81,
+    "nonSubscribedViewsPct": 97.19,
+    "audience": {
+      "male": 94.54,
+      "female": 5.36,
+      "ages": {
+        "13-17": 3.96,
+        "18-24": 35.84,
+        "25-34": 41.6,
+        "35-44": 12.72,
+        "45-54": 4.64,
+        "55-64": 0.75,
+        "65+": 0.47
+      },
+      "countries": {
+        "India": 94.56,
+        "Nepal": 2.6,
+        "Bangladesh": 0.98,
+        "Pakistan": 0.55,
+        "United Arab Emirates": 0.2
+      }
+    },
     "topShorts": [
       {
         "id": "KmTDws0AVRw",
         "title": "Are You Warming Up Your Bike Wrong?",
-        "views": 225102,
-        "avgView": "0:44",
+        "views": 219595,
+        "avgView": "0:43",
         "length": "1:10",
-        "subsGained": 389,
+        "subsGained": 298,
         "img": "yt-KmTDws0AVRw.webp",
         "ig": "DgAcvmXh5rV"
       },
       {
-        "id": "301Urf1Gf_E",
-        "title": "What Your Bike Service Manual Doesn't Tell You",
-        "views": 50055,
-        "avgView": "0:30",
-        "length": "0:53",
-        "subsGained": 49,
-        "img": "yt-301Urf1Gf_E.webp",
-        "ig": "DfkQR4FtLWE"
+        "id": "hHQXaf5HBo4",
+        "title": "Your Gear Shifts Are Wrong",
+        "views": 43620,
+        "avgView": "0:26",
+        "length": "0:41",
+        "subsGained": 81,
+        "img": "yt-hHQXaf5HBo4.webp",
+        "ig": "DWRpaDoNwxY"
       },
       {
-        "id": "p_ujUJx6Yns",
-        "title": "Ceramic Coating vs DIY Spray: Don't Waste ₹8,000",
-        "views": 22146,
-        "avgView": "0:41",
-        "length": "1:02",
-        "subsGained": 12,
-        "img": "yt-p_ujUJx6Yns.webp",
-        "ig": "DcBoI2TJXZJ"
+        "id": "4tVSA9fu-uM",
+        "title": "Does Outside Engine Oil Void Bike Warranty?",
+        "views": 26922,
+        "avgView": "0:38",
+        "length": "1:01",
+        "subsGained": 46,
+        "img": "yt-4tVSA9fu-uM.webp",
+        "ig": "DgfSZDfTi9D"
       }
     ]
   },
   "igAudience": {
-    "asOf": "2026-12-05",
+    "asOf": "2026-12-26",
     "men": 95.8,
     "women": 4.2,
     "ages": {
-      "13-17": 3.6,
-      "18-24": 42.2,
-      "25-34": 44.0,
-      "35-44": 7.7,
+      "13-17": 3.5,
+      "18-24": 41.8,
+      "25-34": 44.5,
+      "35-44": 7.8,
       "45-54": 1.8,
-      "55-64": 0.3
+      "55-64": 0.3,
+      "65+": 0.3
+    },
+    "countries": {
+      "India": 93.1,
+      "Indonesia": 1.2,
+      "Nepal": 1,
+      "United States": 1,
+      "Pakistan": 0.8
+    },
+    "cities": {
+      "Delhi": 4.5,
+      "Mumbai": 3.3,
+      "Bengaluru": 3.1,
+      "Pune": 2.7,
+      "Kolkata": 2.5,
+      "Ahmedabad": 1.9,
+      "Jaipur": 1.3
     }
   }
 }
