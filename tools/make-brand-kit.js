@@ -110,7 +110,7 @@ const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').
 const spec = JSON.parse(fs.readFileSync(process.argv[2] || stop('give the spec file'), 'utf8'));
 const cat = DEFAULTS[spec.category] || stop('category must be care, insurance or auto');
 // Standard bio under his name (Sun, 6 Dec 2026), built from his YouTube channel description.
-const DEFAULT_BIO = 'I make simple Hinglish videos about riding and looking after a bike in India, the stuff I wish someone had told me when I started.';
+const DEFAULT_BIO = 'Hinglish automotive content on riding, ownership and two-wheeler care, made for a high-intent rider community across India. Brand integrations stay native to the story, never a hard sell.';
 if (!spec.brand || !spec.forName) stop('brand and forName are needed');
 if (spec.pitch === undefined && spec.card !== 'rate') spec.pitch = DEFAULT_BIO;
 if (!(spec.reel >= 1000)) stop('reel price missing');
