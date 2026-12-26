@@ -110,7 +110,7 @@ const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').
 const spec = JSON.parse(fs.readFileSync(process.argv[2] || stop('give the spec file'), 'utf8'));
 const cat = DEFAULTS[spec.category] || stop('category must be care, insurance or auto');
 // Standard bio under his name (Sun, 6 Dec 2026), built from his YouTube channel description.
-const DEFAULT_BIO = 'I share what I learn from riding and owning bikes in India, in simple Hinglish. I only talk about a product after using it myself.';
+const DEFAULT_BIO = 'I make simple Hinglish videos about riding and looking after a bike in India, the stuff I wish someone had told me when I started.';
 if (!spec.brand || !spec.forName) stop('brand and forName are needed');
 if (spec.pitch === undefined && spec.card !== 'rate') spec.pitch = DEFAULT_BIO;
 if (!(spec.reel >= 1000)) stop('reel price missing');
@@ -147,7 +147,7 @@ const rateCard = spec.card === 'rate';
 const originals = (spec.originals || (rateCard ? [] : cat.originals)).map((k) => (typeof k === 'object' ? fromAudit(k) : (ORIGINALS[k] || stop('unknown original ' + k))));
 if (!rateCard && originals.length !== 3) stop('pick exactly 3 originals');
 if (rateCard && originals.length && originals.length !== 3) stop('a rate card takes 0 or 3 originals');
-if (partnerships.length > 3) stop('3 partnerships at most');
+if (partnerships.length > 6) stop('6 partnerships at most (rows of 3)');
 const work = partnerships.concat(originals);
 
 // Open for 30 days from the day it's made and first sent (spec.date): from then on the page shows
